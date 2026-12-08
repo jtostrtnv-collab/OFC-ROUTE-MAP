@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>BSNL OFC Network Map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px system-ui,Arial;color:#1a2433;display:flex;flex-direction:column;height:100vh}
+header{background:#0b3d91;color:#fff;padding:6px 12px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;flex:1}header b{font-size:15px}
+#tb{background:#eef2f8;padding:5px 8px;display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #ccd}
+button{padding:4px 9px;border:1px solid #889;background:#fff;border-radius:4px;cursor:pointer}button:hover{background:#dde7f7}
+button.on{background:#0b3d91;color:#fff}
+main{flex:1;display:flex;min-height:0}
+#left{width:215px;padding:8px;overflow:auto;border-right:1px solid #ccd;background:#fafbfd}
+#left h4{margin:10px 0 3px;font-size:12px;color:#0b3d91}#left label{display:block;margin:2px 0}
+#mapw{flex:1;position:relative}#map{height:100%}
+#right{width:340px;overflow:auto;padding:8px;border-left:1px solid #ccd}
+table{border-collapse:collapse;width:100%;font-size:11px}td,th{border:1px solid #bbc;padding:2px 4px;text-align:right}th{background:#dfe7f4}td:first-child,th:first-child{text-align:left}
+tr.t td{font-weight:700;background:#eef}
+.legend{position:absolute;bottom:28px;left:10px;z-index:900;background:#fff;padding:6px 9px;border:1px solid #556;border-radius:4px;font-size:12px}
+.legend i{display:inline-block;width:26px;height:5px;margin-right:6px;vertical-align:middle}
+body.fs header,body.fs #tb,body.fs #right{display:none!important}
+body.fs2 header,body.fs2 #tb,body.fs2 #mapw{display:none!important}
+body.fs2 #right{flex:1;width:auto;font-size:15px;padding:16px 28px;column-count:2;column-gap:40px}
+body.fs2 #right table{font-size:14px}body.fs2 #right td,body.fs2 #right th{padding:4px 8px}
+body.fs2 #right h4{break-after:avoid;font-size:16px}body.fs2 #right>div{break-inside:avoid}
+#fsTools{position:absolute;top:10px;right:62px;z-index:900;display:flex;gap:5px}#fsTools button{box-shadow:0 1px 4px #0004}
+#fsPrint,#fsImg{display:none}body.fs #fsPrint,body.fs #fsImg{display:inline-block}
+.na{position:absolute;top:60px;right:10px;z-index:900;background:#fff;border:1px solid #556;border-radius:50%;width:42px;height:42px;text-align:center;font-weight:700;line-height:1}
+.ttl{position:absolute;top:10px;left:60px;z-index:900;background:#fffffff0;padding:4px 10px;border:1px solid #556;font-weight:700}
+.rl{background:#fff;border:1px solid #666;padding:0 3px;font-size:10px;white-space:nowrap;box-shadow:none}
+.sl{font-size:11px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+#info input,#info select{width:100%;margin:1px 0 4px}
+#val{display:none;position:fixed;inset:8% 15%;z-index:2000;background:#fff;border:2px solid #0b3d91;padding:12px;overflow:auto}
+.pf{display:none}
+@page{size:A4 landscape;margin:8mm}
+#pv{display:none}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.pp{display:block!important;height:auto!important}
+body.pp>*:not(#pv){display:none!important}
+body.pp #pv{display:block!important}}
+@media (max-width:820px){
+body:not(.fs){height:auto;min-height:100vh;overflow:auto}
+body:not(.fs) main{flex:none;flex-direction:column;min-height:0}
+body:not(.fs) #mapw{order:-1;flex:none;height:68vh;height:68dvh;min-height:340px;width:100%}
+body:not(.fs) #left,body:not(.fs) #right{width:100%;border:0;border-top:1px solid #ccd;overflow:visible;max-height:none}
+#tb button,#tb label{font-size:13px}
+.leaflet-control-zoom a{width:36px;height:36px;line-height:36px}
+}
+</style></head><body>
+<header><h1>BSNL OFC Network – Puducherry (PY Division)</h1>
+<span>Routes <b id="hR"></b></span><span>RKM <b id="hK"></b></span><span>Stations <b id="hS"></b></span></header>
+<div id="tb">
+<button id="bFs">⛶ Full Screen</button><button id="bOrig">Reset to Original</button>|
+<button id="bVal">Validation Report</button><label>Upload Excel <input type="file" id="fx" accept=".xlsx" style="width:150px"></label><button id="bSave" title="Save the current data in this browser (no download)">💾 Save</button><button id="bDl" title="Download a copy of this HTML file with the current data built in">⬇ Download HTML</button><button id="bXl">Export Excel</button><button id="bXf">Download Filtered Routes</button>|
+<button id="bPrint">Print / Save as PDF</button><button id="bImg">Export Image</button>
+</div>
+<main>
+<div id="left">
+<h4>Subdivision</h4><div id="fSub"></div>
+<h4>Ownership</h4><select id="fOwn"><option value="">All Routes</option><option>INHOUSE</option><option>OUTSOURCED</option></select>
+<h4>Cable Capacity</h4><div id="fCap"></div>
+<h4>Route Age</h4><select id="fAge"><option value="">All Ages</option><option value="0-5">Less than 5 yrs</option><option value="5-10">5–10 yrs</option><option value="10-15">10–15 yrs</option><option value="15-18">15–18 yrs</option><option value="18-999">More than 18 yrs</option></select>
+<h4>Show on routes</h4>
+<label><input type="checkbox" id="tDate"> Show date</label><label><input type="checkbox" id="tAge"> Show age</label><label><input type="checkbox" id="tCapL"> Show capacity</label>
+<label><input type="checkbox" id="tKm"> Show RKM</label><label><input type="checkbox" id="tLoss"> Show loss</label><div style="font-size:11px;color:#667">Selected items appear on each route on the map and in print.</div>
+<h4>Map labels</h4>
+<label><input type="checkbox" id="tSt" checked> Station names</label><label><input type="checkbox" id="tRt"> Route labels (off = hover for name)</label>
+<label>Line width <input type="range" id="lw" min="2" max="8" value="4" style="width:90px"></label>
+<label>Detail text size <input type="range" id="lfs" min="8" max="20" value="10" style="width:80px"> <span id="lfv">10</span>px</label>
+<label>Detail text colour <input type="color" id="lfc" value="#000000" style="width:34px;height:22px;padding:0;vertical-align:middle"></label>
+<h4>Route colours (by capacity)</h4><div id="fCol"></div><button id="bColR" style="margin-top:4px">Reset colours</button>
+<button id="bReset" style="margin-top:8px">Reset Filters</button>
+<p style="font-size:11px;color:#667">Route numbers are for identification only (no filter).</p>
+</div>
+<div id="mapw"><div id="map"></div>
+<div class="ttl" id="mt">BSNL OFC Network Map</div><div class="na">▲<br>N</div><div class="legend" id="lg"></div><div id="fsTools"><button id="fsPrint">🖨 Print / PDF</button><button id="fsImg">Export Image</button><button id="fsBtn">⛶ Full screen</button></div></div>
+<div id="right"><div style="margin-bottom:4px"><button id="rFs">⛶ Full screen</button></div><div id="info"><i>Click a route or station.</i></div>
+<h4>Overall</h4><div id="ov"></div><h4>Subdivision-wise</h4><div id="st"></div><h4>Capacity-wise</h4><div id="cs"></div><h4>Route ageing</h4><div id="ag"></div>
+<div class="pf" id="pfoot"></div></div>
+</main>
+<div id="pv"></div><div id="val"><button onclick="val.style.display='none'">Close</button><div id="vb"></div></div>
+<script type="application/json" id="embD">null</script>
+<script>
+const SRC_HTML='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const COL={12:'#FF0000',24:'#FF8C00',48:'#008000'},XC=['#0000FF','#800080','#00CED1','#8B4513','#FF1493'];
+const SUBS=['PONDICHERRY','VILLUPURAM','ULUNDURPET','CUDDALORE'];
+// Source data copied verbatim from Excel sheet "Route list": [RID, Route, RKM, Mtce.Unit, Capacity, DOC, Ownership]
+const SRC=[[9320,"TINDIVANAM- WANDIWASH-02",41.509,"OD PONDICHERRY",24,"23.11.2013","OUTSOURCED"],[1042,"GINGEE- TINDIVANAM-01",29.82,"OD PONDICHERRY",12,"18.01.2002","OUTSOURCED"],[1060,"PONDICHERRY- VILLUPURAM-01",42.7,"OD PONDICHERRY",24,"19.04.2003","INHOUSE"],[193551,"PONDICHERRY- MARAKANAM-02",35.145,"OD PONDICHERRY",24,"31.05.2018","INHOUSE"],[1054,"PONDICHERRY-  MARAKANAM-01",38.091,"OD PONDICHERRY",24,"23.08.1999","INHOUSE"],[192430,"MARAKANAM- KALPAKKAM-02",53.59,"OD PONDICHERRY",24,"30.11.2017","OUTSOURCED"],[978,"PONDICHERRY- KILIYANUR-01",32.593,"OD PONDICHERRY",24,"21.04.2003","INHOUSE"],[990,"TINDIVANAM- KILIYANUR-01",18.42,"OD PONDICHERRY",12,"01.04.2002","INHOUSE"],[8095,"TINDIVANAM-  KILIYANUR-02",21.235,"OD PONDICHERRY",24,"27.06.2012","INHOUSE"],[1003,"TINDIVANAM- WANDIWASH-01",44.37,"OD PONDICHERRY",12,"27.05.2002","OUTSOURCED"],
+[991,"TINDIVANAM- VILLUPURAM-01",42.56,"OD VILLUPURAM",24,"01.03.1996","OUTSOURCED"],[6011,"ARAKANDANALLUR- VILLUPURAM-02",35.435,"OD VILLUPURAM",24,"16.09.2010","INHOUSE"],[200897,"VILLUPURAM- TINDIVANAM-02",44.76,"OD VILLUPURAM",48,"07.05.2019","OUTSOURCED"],[1789,"ULUNDURPET- VILLUPURAM-02",41.162,"OD VILLUPURAM",24,"28.11.2002","INHOUSE"],[1787,"CUDDALORE- VILLUPURAM-01",44.779,"OD CUDDALORE",24,"31.03.2007","INHOUSE"],[1860,"GINGEE- VILLUPURAM-01",37.78,"OD VILLUPURAM",12,"24.06.2000","INHOUSE"],[1861,"ARAKANDANALLUR- VILLUPURAM-01",35.935,"OD VILLUPURAM",12,"23.12.2001","INHOUSE"],
+[1756,"KALLAKURICHI- ULUNDURPET-01",41.033,"OD ULUNDURPET",12,"17.04.1998","INHOUSE"],[8475,"ARAKANDANALLUR- ULUNDURPET-01",49.649,"OD ULUNDURPET",24,"29.09.2012","OUTSOURCED"],[8641,"VIRDHACHALAM- BHUVANAGIRI- CHIDAMBARAM",41.908,"OD ULUNDURPET",24,"31.03.2013","INHOUSE"],[1773,"ULUNDURPET-KOOTHAKUDI-01",18.891,"OD ULUNDURPET",24,"17.04.1998","INHOUSE"],[1775,"VEPPUR- KOOTHAKUDI-01",8.325,"OD ULUNDURPET",12,"17.04.1998","INHOUSE"],[1798,"VIRDHACHALAM- VEPPUR-01",24.51,"OD ULUNDURPET",12,"06.07.2000","INHOUSE"],[8799,"ARAKANDANALLUR- RISHIVANDHIYAM-01",28.133,"OD ULUNDURPET",24,"25.07.2013","OUTSOURCED"],[1807,"CHIDAMBARAM-SETHIYATHOPE- VIRDHACHALAM-01",50.812,"OD ULUNDURPET",12,"11.07.2001","INHOUSE"],[3573,"ULUNDURPET- VIRDHACHALAM-01",20.995,"OD ULUNDURPET",24,"22.09.2009","INHOUSE"],[5166,"KALLAKURICHI- RISHIVANDHIYAM-01",24.565,"OD ULUNDURPET",24,"27.02.2010","OUTSOURCED"],
+[1793,"CUDDALORE- CHIDAMBARAM-01",51.451,"OD CUDDALORE",12,"06.03.1996","OUTSOURCED"],[1037,"CUDDALORE- PONDICHERRY-01",27.105,"OD CUDDALORE",12,"27.11.1996","OUTSOURCED"],[8667,"CUDDALORE- CHIDAMBARAM-02",46.206,"OD CUDDALORE",24,"23.10.2004","OUTSOURCED"],[1039,"CUDDALORE- PONDICHERRY-02",26.545,"OD CUDDALORE",24,"03.05.2003","OUTSOURCED"]];
+// Approximate town locations (NOT surveyed exchange coordinates) – changed only by importing an Excel file
+const STN0={PONDICHERRY:[11.9416,79.8083],CUDDALORE:[11.748,79.7714],VILLUPURAM:[11.9401,79.4861],TINDIVANAM:[12.234,79.656],MARAKKANAM:[12.197,79.949],KALPAKKAM:[12.526,80.156],GINGEE:[12.253,79.419],ULUNDURPET:[11.689,79.286],VEPPUR:[11.53,79.2],KALLAKURICHI:[11.738,78.959],ARAKANDANALLUR:[12.033,79.208],VIRDHACHALAM:[11.518,79.325],KOOTHAKUDI:[11.6,79.25],RISHIVANTHIYAM:[11.878,79.005],KILIYANUR:[12.1067,79.7464],ATTUR:[11.5983,78.5974],WANDIWASH:[12.504,79.615],CHIDAMBARAM:[11.3993,79.6933],BHUVANAGIRI:[11.441,79.649],SETHIYATHOPE:[11.4,79.56]};
+const ALIAS={MARAKANAM:'MARAKKANAM',RISHIVANDHIYAM:'RISHIVANTHIYAM',VANDIWASH:'WANDIWASH'};
+const issues=[];
+function parseRoute(r,i){const t=r[1].split('-').map(s=>s.trim()).filter(Boolean);let num='';if(/^\d{1,2}$/.test(t[t.length-1]))num=t.pop();
+ const nm=t.map(s=>{const u=s.toUpperCase();if(ALIAS[u]){issues.push(['WARN',`Row ${i+1}: spelling "${s}" mapped to ${ALIAS[u]} (original kept in raw name)`]);return ALIAS[u]}return u});
+ if(!num)issues.push(['ERROR',`RID ${r[0]} "${r[1]}": route number missing`]);
+ return{rid:r[0],raw:r[1],st:nm,num,rkm:r[2],sub:r[3].replace('OD ','').trim(),cap:+r[4],doc:r[5],own:r[6],loss:(r[7]===undefined||r[7]===''||r[7]===null)?null:r[7],pts:[]}}
+function load(){issues.length=0;return{stn:JSON.parse(JSON.stringify(STN0)),routes:SRC.map(parseRoute),notes:{}}}
+// One-time correction of saved browser data: RIDs 1793,1037,8667,1039 are OUTSOURCED (older saved copies still had INHOUSE)
+function migOwn(){try{if(localStorage.getItem('ofc_fix_own1'))return;const sv=JSON.parse(localStorage.getItem('ofc_net')||'null');if(sv&&sv.routes){const fx={1793:1,1037:1,8667:1,1039:1};sv.routes.forEach(r=>{if(fx[r.rid])r.own='OUTSOURCED'});localStorage.setItem('ofc_net',JSON.stringify(sv))}localStorage.setItem('ofc_fix_own1','1')}catch(e){}}
+migOwn();
+let D=(()=>{let a=null,b=null;try{a=JSON.parse(localStorage.getItem('ofc_net')||'null')}catch(e){}try{b=JSON.parse(document.getElementById('embD').textContent||'null')}catch(e){}
+if(a&&b)return(b.ts||0)>(a.ts||0)?b:a;return a||b||load()})();function fixStn(){if(!D.stn)return;const k=D.stn.KILIYANUR;if(k&&k[0]===12&&k[1]===79.735)D.stn.KILIYANUR=[12.1067,79.7464];const a=D.stn.ATTUR;if(a&&((a[0]===11.95&&a[1]===79.5)||!isFinite(a[0])))D.stn.ATTUR=[11.5983,78.5974];const u=new Set();(D.routes||[]).forEach(r=>r.st.forEach(x=>u.add(x)));Object.keys(D.stn).forEach(x=>{if(!u.has(x)){delete D.stn[x];if(D.notes)delete D.notes[x]}})}
+fixStn();let sel=null;
+function validate(){const v=[...issues];const seen={};D.routes.forEach(r=>{const k=r.st[0]+'|'+r.st[r.st.length-1]+'|'+r.num;if(seen[k])v.push(['ERROR','Duplicate route '+r.st.join('–')+'–'+r.num]);seen[k]=1;
+ r.st.forEach(s=>{if(!D.stn[s])v.push(['ERROR',`${r.st.join('–')}: station ${s} not in station list`])});
+ if(!(r.rkm>0))v.push(['ERROR',r.st.join('–')+' invalid/missing RKM']);if(!r.cap)v.push(['ERROR',r.st.join('–')+' missing capacity']);
+ if(!SUBS.includes(r.sub))v.push(['ERROR',r.st.join('–')+' missing/invalid subdivision']);
+ if(!parseDOC(r.doc))v.push(['WARN',r.st.join('–')+' commissioning date missing/invalid']);
+ if(![12,24,48].includes(r.cap)&&r.cap)v.push(['WARN',r.st.join('–')+' non-standard capacity '+r.cap])});
+ if(!v.some(x=>/SETHIYATHOPE/.test(x[1])))v.push(['WARN','SETHIYATHOPE appears in Excel (sheet SHORT NAME) but not in your 18-station list; included as station 19']);
+ v.push(['INFO','Subdivision taken from "Mtce. Unit" column. CUDDALORE–VILLUPURAM–01 has Unit OD CUDDALORE but sits in the Villupuram block of the sheet (block subtotal 282.411 includes it) – please confirm.']);
+ v.push(['INFO','Stations 1–19 coordinates are approximate town locations, not exchange surveys.']);return v}
+function parseDOC(s){if(s instanceof Date)return s;const m=/^(\d{2})\.(\d{2})\.(\d{4})$/.exec(s||'');if(!m)return null;const d=new Date(+m[3],+m[2]-1,+m[1]);return isNaN(d)?null:d}
+function age(r){const d=parseDOC(r.doc);if(!d)return null;const n=new Date();let m=(n.getFullYear()-d.getFullYear())*12+n.getMonth()-d.getMonth();if(n.getDate()<d.getDate())m--;return m<0?null:m}
+function ageTxt(r){const m=age(r);if(m==null)return'Commissioning Date Not Available';const y=Math.floor(m/12),mo=m%12;return(y?y+'Y':'')+(y&&mo?' ':'')+(mo?mo+'M':'')||'0M'}
+let UC={};try{UC=JSON.parse(localStorage.getItem('ofc_col')||'{}')}catch(e){}
+const cc=c=>UC[c]||COL[c]||XC[Math.max(0,[...new Set(D.routes.map(r=>r.cap))].filter(x=>!COL[x]).sort().indexOf(c))%5];
+const map=L.map('map',{zoomSnap:0,zoomDelta:.5,wheelPxPerZoomLevel:90,maxZoom:19}).setView([11.95,79.5],9);const E='© Esri, HERE, Garmin, OpenStreetMap contributors';
+let GV=null;try{const gl=document.createElement('canvas'),ok=!!(gl.getContext('webgl2')||gl.getContext('webgl'));if(ok&&window.maplibregl&&L.maplibreGL)GV=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/liberty',preserveDrawingBuffer:true})}catch(e){console.error(e);GV=null}
+const B={...(GV?{'Google-style (smooth vector)':GV}:{}),'Street (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{attribution:E,maxZoom:19,crossOrigin:true}),
+'Topographic (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{attribution:E,maxZoom:19,crossOrigin:true}),
+'Light grey (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{attribution:E,maxZoom:16,crossOrigin:true}),
+'Satellite (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri, Maxar',maxZoom:18,crossOrigin:true})};
+(GV||B['Street (Esri)']).addTo(map);map.createPane('places');map.getPane('places').style.zIndex=250;map.getPane('places').style.pointerEvents='none';
+const PL=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,crossOrigin:true,pane:'places'});L.control.layers(B,{'Place names':PL},{position:'topright'}).addTo(map);
+function plSync(n){if(/Satellite|Light grey/.test(n)){if(!map.hasLayer(PL))PL.addTo(map)}else if(map.hasLayer(PL))map.removeLayer(PL)}
+map.on('baselayerchange',e=>plSync(e.name));
+const NK=[30,25,20,15,10,5],SWPX=100;
+L.Control.Scale.include({options:{maxWidth:SWPX,metric:true,imperial:false,updateWhenIdle:false},_getRoundNum(n){const c=NK.map(k=>k*1000).filter(m=>m<=n*1.005);if(c.length&&n<=30150)return c[0];const p=Math.pow(10,(Math.floor(n)+'').length-1),d=n/p;return p*(d>=10?10:d>=5?5:d>=3?3:d>=2?2:1)}});
+L.control.scale({imperial:false,maxWidth:SWPX}).addTo(map);
+map.setView([11.95,79.5],9.6,{animate:false});
+const lay=L.layerGroup().addTo(map);const NT=new Set(['SETHIYATHOPE','BHUVANAGIRI']),LDY={SETHIYATHOPE:14};const $=id=>document.getElementById(id);
+function checks(el,arr,name){$(el).innerHTML=arr.map(a=>`<label><input type=checkbox name=${name} value="${a}" checked> ${a}</label>`).join('')}
+function colUI(){const cs=[...new Set(D.routes.map(r=>r.cap))].sort((a,b)=>a-b);$('fCol').innerHTML=cs.map(c=>`<label><input type="color" data-cap="${c}" value="${cc(c)}" style="width:34px;height:22px;padding:0;vertical-align:middle"> ${c}F</label>`).join('');document.querySelectorAll('#fCol input').forEach(e=>e.oninput=()=>{UC[e.dataset.cap]=e.value;try{localStorage.setItem('ofc_col',JSON.stringify(UC))}catch(x){}render()})}
+function caps(){const c=[...new Set(D.routes.map(r=>r.cap))].sort((a,b)=>a-b);const old=[...document.querySelectorAll('[name=cap]:not(:checked)')].map(x=>x.value);checks('fCap',c,'cap');colUI();document.querySelectorAll('[name=cap]').forEach(x=>{if(old.includes(x.value))x.checked=false});bind()}
+function bind(){document.querySelectorAll('#left input,#left select').forEach(e=>e.onchange=render)}
+const chk=n=>[...document.querySelectorAll(`[name=${n}]:checked`)].map(x=>x.value);
+function filtered(){const s=chk('sub'),c=chk('cap').map(Number),o=$('fOwn').value,a=$('fAge').value;
+ return D.routes.filter(r=>s.includes(r.sub)&&c.includes(r.cap)&&(!o||r.own==o)&&(!a||(()=>{const m=age(r);if(m==null)return false;const[lo,hi]=a.split('-').map(Number);return m/12>=lo&&m/12<hi})()))}
+const showDate=()=>$('tDate').checked,showAge=()=>$('tAge').checked,showCap=()=>$('tCapL').checked;
+function ddHTML(r,force){let h='';if(showDate()||force)h+=`<br>Date of Commissioning: ${r.doc||'Commissioning Date Not Available'}`;if(showAge()||force)h+=`<br>Route Age: ${ageTxt(r)}`;return h}
+let LB=[],RV=[],LP2=[];let LF={fs:10,col:'#000000'};try{Object.assign(LF,JSON.parse(localStorage.getItem('ofc_lf')||'{}'))}catch(e){}
+const labLay=L.layerGroup().addTo(map);
+function longSeg(q){let b=[q[0],q[1]||q[0]],m=-1;for(let i=1;i<q.length;i++){const d=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(d>m){m=d;b=[q[i-1],q[i]]}}return b}
+function pick(q,w,h,placed){let best=null,bc=1e9;const[sa,sb]=longSeg(q);const dv=Math.hypot(sb[0]-sa[0],sb[1]-sa[1])||1,nx=-(sb[1]-sa[1])/dv,ny=(sb[0]-sa[0])/dv,off=Math.abs(nx)*w/2+Math.abs(ny)*h/2+2;
+for(const f of[.5,.42,.58,.34,.66,.26,.74,.18,.82,.1,.9])for(const k of[0,1,-1]){const c0=polyAt(q,f),x=c0[0]+nx*off*k,y=c0[1]+ny*off*k,R=[x-w/2,y-h/2,w,h];const c=placed.filter(p=>R[0]<p[0]+p[2]&&R[0]+R[2]>p[0]&&R[1]<p[1]+p[3]&&R[1]+R[3]>p[1]).length*10+(k?.5:0)+Math.abs(f-.5);if(c<bc){bc=c;best={x,y,R}}}placed.push(best.R);return best}
+function placeLabels(){labLay.clearLayers();LP2=[];const placed=[];Object.keys(D.stn).forEach(s=>{const p=map.latLngToContainerPoint(D.stn[s]);placed.push([p.x-9,p.y-9,18,18]);if($('tSt').checked&&!NT.has(s))placed.push([p.x+9,p.y-19+(LDY[s]||0),s.length*7.5+4,16])});
+ const qs=LB.map(l=>l.pp.map(p=>{const z=map.latLngToContainerPoint(p);return[z.x,z.y]})),outs={},byG={};LB.forEach((l,k)=>{if(l.gn>1)(byG[l.gid]=byG[l.gid]||[]).push(k)});Object.values(byG).forEach(ks=>{const o=sideOut(ks.map(k=>({q:qs[k]})));ks.forEach((k,j)=>outs[k]=o[j])});
+ LB.forEach((l,k)=>{const q=qs[k],Ls=l.t.split('\n'),fs=LF.fs,lh=Math.round(fs*1.15),w=Math.max(...Ls.map(s=>s.length))*fs*.56+10,h=Ls.length*lh+4;let r;if(l.gn>1)r=pickSide(q,w,h,placed,outs[k]);else{r=pick(q,w,h,placed)}const ll=map.containerPointToLatLng([r.x,r.y]);LP2.push({ll,w,h,Ls,fs,lh,col:LF.col,c:l.c});
+  L.marker(ll,{icon:L.divIcon({className:'x',html:`<div style="border:2px solid ${l.c};background:#fff;height:${h}px;line-height:${lh}px;padding:0 3px;font-size:${fs}px;color:${LF.col};white-space:nowrap;text-align:center">${Ls.join('<br>')}</div>`,iconSize:[w,h],iconAnchor:[w/2,h/2]}),interactive:false}).addTo(labLay)})}
+map.on('zoomend',placeLabels);
+function saveLF(){try{localStorage.setItem('ofc_lf',JSON.stringify(LF))}catch(e){}}
+$('lfs').value=LF.fs;$('lfv').textContent=LF.fs;$('lfc').value=LF.col;
+$('lfs').oninput=()=>{LF.fs=+$('lfs').value;$('lfv').textContent=LF.fs;saveLF();placeLabels()};
+$('lfc').oninput=()=>{LF.col=$('lfc').value;saveLF();placeLabels()};
+function lbl(r){const p=[];if($('tRt').checked)p.push(`${r.st[0]} – ${r.st[r.st.length-1]} – ${r.num||'?'} | ${r.cap}F`);if(showCap()&&!$('tRt').checked)p.push(r.cap+'F');if($('tKm').checked)p.push(r.rkm.toFixed(2));if($('tLoss').checked)p.push(r.loss==null?'N/A dB':r.loss+' dB');if(showDate())p.push(r.doc||'Date N/A');if(showAge())p.push(ageTxt(r));return p.join('\n')}
+function path(r){const P=r.st.map(s=>D.stn[s]);const out=[P[0]];for(let i=1;i<P.length;i++){if(i==1)(r.pts||[]).forEach(p=>out.push(p));out.push(P[i])}return out}
+function render(){lay.clearLayers();LB=[];RV=[];const F=filtered(),groups={};
+ F.forEach(r=>{const k=[r.st[0],r.st[r.st.length-1]].sort().join('|');(groups[k]=groups[k]||[]).push(r)});
+ const used=new Set();
+ const GL=Object.values(groups);GL.forEach(g=>g.forEach((r,i)=>{const pts=path(r);const a=pts[0],b=pts[pts.length-1];const rev=r.st[0]!==[r.st[0],r.st[r.st.length-1]].sort()[0],sg=rev?-1:1;const dx=sg*(b[1]-a[1]),dy=sg*(b[0]-a[0]),l=Math.hypot(dx,dy)||1;const off=(i-(g.length-1)/2)*0.012;
+  const ox=(dx/l)*off,oy=(dy/l)*off,RMP=0.05;let base=pts.map(p=>({p,f:1}));
+  const nt0=true,nt1=true;
+  if(nt1&&base.length>1){const e=base[base.length-1],q=base[base.length-2],d=Math.hypot(e.p[0]-q.p[0],e.p[1]-q.p[1]);e.f=0;if(d>RMP*1.5){const t=RMP/d;base.splice(base.length-1,0,{p:[e.p[0]+(q.p[0]-e.p[0])*t,e.p[1]+(q.p[1]-e.p[1])*t],f:1})}}
+  if(nt0&&base.length>1){const e=base[0],q=base[1],d=Math.hypot(e.p[0]-q.p[0],e.p[1]-q.p[1]);e.f=0;if(d>RMP*1.5){const t=RMP/d;base.splice(1,0,{p:[e.p[0]+(q.p[0]-e.p[0])*t,e.p[1]+(q.p[1]-e.p[1])*t],f:1})}}
+  const pp=base.map(o=>[o.p[0]+ox*o.f,o.p[1]-oy*o.f]);r.st.forEach(s=>used.add(s));
+  const ln=L.polyline(pp,{color:cc(r.cap),weight:+$('lw').value,opacity:.9,dashArray:r.own=='OUTSOURCED'?null:null}).addTo(lay);
+  ln.on('click',()=>showRoute(r));ln.bindTooltip(`${r.st[0]} – ${r.st[r.st.length-1]} – ${r.num||'?'} | ${r.cap}F | ${r.rkm.toFixed(1)} km`,{sticky:true});
+  RV.push({pp,c:cc(r.cap),w:+$('lw').value});if(lbl(r))LB.push({t:lbl(r),pp,c:cc(r.cap),gn:g.length,gid:GL.indexOf(g)})}));
+ Object.keys(D.stn).forEach(s=>{const deg=D.routes.filter(r=>r.st.includes(s)).length;const big=deg>=5;
+  if(!NT.has(s)){const m=L.circleMarker(D.stn[s],{radius:big?9:6,color:'#000',weight:2,fillColor:big?'#ffd700':'#fff',fillOpacity:1}).addTo(lay);m.on('click',()=>showStn(s))}
+  if($('tSt').checked&&!NT.has(s))L.marker(D.stn[s],{icon:L.divIcon({className:'sl',html:s+(D.notes[s]?' *':''),iconAnchor:[-8,8-(LDY[s]||0)]}),interactive:false}).addTo(lay)});
+ placeLabels();stats(F);legend();$('hR').textContent=F.length;$('hK').textContent=sum(F).toFixed(1);$('hS').textContent=Object.keys(D.stn).length;
+ $('mt').textContent='BSNL OFC Network – '+(chk('sub').length==4?'All Subdivisions':chk('sub').join(', '));
+ $('pfoot').innerHTML=`<p>${$('mt').textContent}<br>Printed ${new Date().toLocaleDateString('en-GB')} • Version ${new Date().toISOString().slice(0,10)} • BSNL Puducherry • Station coordinates approximate</p>`}
+const sum=a=>a.reduce((x,r)=>x+r.rkm,0);
+function stats(F){const row=(n,a)=>`<tr><td>${n}<td>${a.length}<td>${sum(a).toFixed(1)}<td>${sum(a.filter(r=>r.cap==12)).toFixed(1)}<td>${sum(a.filter(r=>r.cap==24)).toFixed(1)}<td>${sum(a.filter(r=>r.cap==48)).toFixed(1)}<td>${sum(a.filter(r=>r.own=='INHOUSE')).toFixed(1)}<td>${sum(a.filter(r=>r.own=='OUTSOURCED')).toFixed(1)}`;
+ $('st').innerHTML='<table><tr><th>Subdiv<th>Route<th>RKM<th>12F<th>24F<th>48F<th>IH<th>OS'+SUBS.map(s=>row(s.slice(0,6),F.filter(r=>r.sub==s))).join('')+row('Total',F).replace('<tr>','<tr class=t>')+'</table>';
+ const stn=new Set();F.forEach(r=>r.st.forEach(s=>stn.add(s)));
+ $('ov').innerHTML=`<table><tr><td>Routes<td>${F.length}<tr><td>Total RKM<td>${sum(F).toFixed(3)}<tr><td>Stations (on filtered routes)<td>${stn.size}<tr><td>12F / 24F / 48F RKM<td>${[12,24,48].map(c=>sum(F.filter(r=>r.cap==c)).toFixed(1)).join(' / ')}<tr><td>In-house / Outsourced RKM<td>${sum(F.filter(r=>r.own=='INHOUSE')).toFixed(1)} / ${sum(F.filter(r=>r.own=='OUTSOURCED')).toFixed(1)}</table>`;
+ const cs=[...new Set(D.routes.map(r=>r.cap))].sort((a,b)=>a-b);$('cs').innerHTML='<table><tr><th>Cap<th>Routes<th>RKM'+cs.map(c=>{const a=F.filter(r=>r.cap==c);return`<tr><td style="color:${cc(c)}"><b>${c}F</b><td>${a.length}<td>${sum(a).toFixed(1)}`}).join('')+'</table>';
+ const b=[[0,5,'<5 yrs'],[5,10,'5–10'],[10,15,'10–15'],[15,18,'15–18'],[18,999,'>18']];$('ag').innerHTML='<table><tr><th>Age<th>Routes<th>RKM'+b.map(([lo,hi,t])=>{const a=F.filter(r=>{const m=age(r);return m!=null&&m/12>=lo&&m/12<hi});return`<tr><td>${t}<td>${a.length}<td>${sum(a).toFixed(1)}`}).join('')+'</table>'}
+function legend(){const cs=[...new Set(D.routes.map(r=>r.cap))].sort((a,b)=>a-b);$('lg').innerHTML='<b>OFC Capacity</b><br>'+cs.map(c=>`<i style="background:${cc(c)}"></i>${c}F<br>`).join('')+'<span style="font-size:10px">● Station &nbsp;<span style="background:gold;border:1px solid #000;border-radius:50%;padding:0 4px">●</span> Major junction (≥5 routes)</span>'}
+function showRoute(r){sel=r;
+ let h=`<b>${r.st.join(' – ')} – ${r.num||'?'}</b><br>First: ${r.st[0]} | Second: ${r.st[r.st.length-1]}${r.st.length>2?'<br>Via: '+r.st.slice(1,-1).join(', '):''}<br>Capacity: ${r.cap}F <span style="background:${cc(r.cap)};padding:0 12px"></span><br>RKM: ${r.rkm} km<br>Subdivision: ${r.sub}<br>Ownership: ${r.own}${r.loss!=null?'<br>Loss: '+r.loss+' dB':''}<br>RID: ${r.rid}${ddHTML(r)}`;
+ $('info').innerHTML=h}
+function showStn(s){const rs=D.routes.filter(r=>r.st.includes(s));const con=[...new Set(rs.flatMap(r=>r.st.filter(x=>x!=s)))];const caps=[...new Set(rs.map(r=>r.cap+'F'))].join(', ');
+ let h=`<b>${s}</b><br>Connected stations: ${con.join(', ')||'–'}<br>Routes: ${rs.length}<br>Total RKM: ${sum(rs).toFixed(1)}<br>Capacities: ${caps}<br>Subdivisions: ${[...new Set(rs.map(r=>r.sub))].join(', ')}<br>Coords: ${D.stn[s].map(x=>x.toFixed(4)).join(', ')} (approx.)<br>Notes: ${D.notes[s]||'–'}`;
+ $('info').innerHTML=h}
+function saveD(){D.ts=Date.now();try{localStorage.setItem('ofc_net',JSON.stringify(D))}catch(e){}}
+function toast(m){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1f6f2b;color:#fff;padding:8px 16px;border-radius:6px;font:600 13px Arial;z-index:99999;box-shadow:0 2px 8px #0005;transition:opacity .4s';document.body.appendChild(t)}t.textContent=m;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2200)}
+$('bSave').onclick=()=>{try{saveD();render();toast('Saved. The map shows the latest data and will open with it next time in this browser.')}catch(e){alert('Save failed: '+e.message)}};
+$('bDl').onclick=()=>{try{saveD();const j=JSON.stringify(D).replace(/</g,'\\u003c');
+let h=SRC_HTML.replace(/(<script type="application\/json" id="embD">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+j+b);
+const bl=new Blob([h],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='BSNL_OFC_MAP.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+toast('Downloaded BSNL_OFC_MAP.html with the current data built in.')}catch(e){alert('Save failed: '+e.message)}};
+$('bOrig').onclick=()=>{if(confirm('Reset to the original built-in data? Any imported Excel changes will be removed.')){D=load();fixStn();try{localStorage.removeItem('ofc_net')}catch(e){}caps();render()}};
+$('bVal').onclick=()=>{$('vb').innerHTML='<h3>Validation Report</h3><table>'+validate().map(v=>`<tr><td>${v[0]}<td style="text-align:left">${v[1]}`).join('')+'</table>';$('val').style.display='block'};
+// Excel in/out
+function xrows(){return D.routes.map((r,i)=>({'SL.NO.':i+1,RID:r.rid,Route:r.st.join('-')+(r.num?'-'+r.num:''),RKM:r.rkm,'Mtce. Unit':'OD '+r.sub,Capacity:r.cap,DOC:r.doc instanceof Date?r.doc.toLocaleDateString('en-GB'):r.doc,'OWNER SHIP':r.own,Loss:r.loss==null?'':r.loss,Source:r.raw=='(user added)'?'user-added':'Excel'}))}
+$('bXl').onclick=()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(xrows()),'Route list');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(Object.entries(D.stn).map(([n,c])=>({Station:n,Lat:c[0],Lng:c[1],Note:D.notes[n]||''}))),'Stations');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(validate().map(v=>({Level:v[0],Message:v[1]}))),'Validation');XLSX.writeFile(wb,'OFC_network_export.xlsx')};
+$('bXf').onclick=()=>{const F=filtered();if(!F.length){alert('No routes match the current filters.');return}
+ const rows=F.map((r,i)=>({'SL.NO.':i+1,RID:r.rid,Route:r.st.join('-')+(r.num?'-'+r.num:''),RKM:r.rkm,'Capacity (F)':r.cap,'Mtce. Unit':'OD '+r.sub,DOC:r.doc instanceof Date?r.doc.toLocaleDateString('en-GB'):(r.doc||''),'Route Age':age(r)==null?'N/A':ageTxt(r),'OWNER SHIP':r.own}));
+ rows.push({Route:'TOTAL',RKM:+sum(F).toFixed(3)});
+ const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:7},{wch:7},{wch:34},{wch:9},{wch:12},{wch:18},{wch:12},{wch:10},{wch:13}];
+ const info=[['Subdivision',chk('sub').join(', ')],['Ownership',$('fOwn').value||'All'],['Capacity',chk('cap').map(c=>c+'F').join(', ')],['Route age',$('fAge').selectedOptions[0].text],['Routes',F.length],['Total RKM',+sum(F).toFixed(3)],['Generated',new Date().toLocaleString('en-GB')]].map(([k,v])=>({Filter:k,Value:v}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Filtered routes');XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(info),'Filters applied');XLSX.writeFile(wb,'OFC_filtered_routes.xlsx')};
+$('fx').onchange=e=>{const f=e.target.files[0];if(!f)return;f.arrayBuffer().then(b=>{const wb=XLSX.read(b,{cellDates:true,dateNF:'dd.mm.yyyy'});const rows=XLSX.utils.sheet_to_json(wb.Sheets['Route list']||wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,dateNF:'dd.mm.yyyy'});
+ let C={rid:4,rt:5,km:6,mt:7,cp:8,doc:9,ow:10};
+ for(let i=0;i<Math.min(rows.length,25);i++){const h=(rows[i]||[]).map(v=>String(v==null?'':v).toLowerCase().replace(/[^a-z]/g,''));const f=re=>h.findIndex(x=>re.test(x));const rt=f(/^route/),km=f(/^rkm/),mt=f(/^(mtce|mtceunit|unit|maintenance)/),cp=f(/capac/),ow=f(/^owner/),dc=f(/^doc/),rd=f(/^rid/),lo=f(/^loss/);
+  if(rt>=0&&km>=0&&mt>=0&&cp>=0){C={rid:rd,rt,km,mt,cp,doc:dc,ow,lo};break}}
+ const nd=v=>{if(v instanceof Date)return v;const t=String(v==null?'':v).trim().replace(/[\/-]/g,'.');const m=/^(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(t);return m?m[1].padStart(2,'0')+'.'+m[2].padStart(2,'0')+'.'+m[3]:t};
+ const src=rows.filter(r=>r&&r[C.rt]&&r[C.mt]&&isFinite(parseFloat(r[C.km]))&&String(r[C.rt]).trim().toLowerCase()!=='route').map(r=>{let u=String(r[C.mt]).trim();if(!/^OD /i.test(u))u='OD '+u;return[C.rid>=0?r[C.rid]:'',String(r[C.rt]),parseFloat(r[C.km]),u.replace(/^od /i,'OD ').toUpperCase(),parseInt(r[C.cp]),C.doc>=0?nd(r[C.doc]):'',String(C.ow>=0?(r[C.ow]||''):'').trim().toUpperCase().replace(/\s/g,''),(C.lo>=0&&r[C.lo]!==undefined&&String(r[C.lo]).trim()!==''&&isFinite(parseFloat(r[C.lo])))?parseFloat(r[C.lo]):null]});
+ if(!src.length)return alert('No route rows found. Expected the same layout as the original sheet.');if(!confirm(src.length+' routes found. Replace current network?'))return;
+ issues.length=0;const keep=D.stn;D={stn:keep,routes:src.map(parseRoute),notes:D.notes};
+ const sw=wb.Sheets['Stations'];if(sw)XLSX.utils.sheet_to_json(sw).forEach(x=>{const n=String(x.Station||'').toUpperCase().trim(),la=parseFloat(x.Lat),ln=parseFloat(x.Lng);if(!n)return;if(isFinite(la)&&isFinite(ln))D.stn[n]=[la,ln];if(x.Note!=null&&String(x.Note)!=='')D.notes[n]=String(x.Note)});const newS=[];D.routes.forEach(r=>r.st.forEach(s=>{if(!D.stn[s]){D.stn[s]=[map.getCenter().lat,map.getCenter().lng];if(!newS.includes(s))newS.push(s)}}));fixStn();saveD();if(newS.length)setTimeout(()=>alert('New station(s) without a known position: '+newS.join(', ')+'.\nThey are placed at the map centre for now. Add their Lat/Lng in the Stations sheet of the Excel and upload again.'),300);caps();render();$('bVal').click()})};
+// print / export
+function fsMode(m){const b=document.body;b.classList.toggle('fs',m=='fs');b.classList.toggle('fs2',m=='fs2');$('fsBtn').textContent=m=='fs'?'✕ Exit full screen':'⛶ Full screen';$('rFs').textContent=m=='fs2'?'✕ Exit full screen':'⛶ Full screen';setTimeout(()=>{map.invalidateSize();placeLabels()},200)}
+function fsToggle(m){const on=!document.body.classList.contains(m);
+ if(on){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq)try{const p=rq.call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ else if(document.fullscreenElement||document.webkitFullscreenElement){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex)try{const p=ex.call(document);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ fsMode(on?m:'')}
+$('bFs').onclick=()=>fsToggle('fs');$('fsBtn').onclick=()=>fsToggle('fs');$('rFs').onclick=()=>fsToggle('fs2');
+const inFs=()=>document.body.classList.contains('fs')||document.body.classList.contains('fs2');
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inFs())fsMode('')});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&inFs()&&!document.fullscreenElement&&!selKind)fsMode('')});
+
+function polyAt(q,f){let tot=0;const d=[];for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);d.push(l);tot+=l}let t=f*tot;for(let i=0;i<d.length;i++){if(t<=d[i]||i==d.length-1){const u=d[i]?Math.min(1,t/d[i]):0;return[q[i][0]+(q[i+1][0]-q[i][0])*u,q[i][1]+(q[i+1][1]-q[i][1])*u]}t-=d[i]}return q[0]}
+function sideOut(items){const M=items.map(it=>polyAt(it.q,.5)),q0=items[0].q,a=q0[0],b=q0[q0.length-1];let ux=b[0]-a[0],uy=b[1]-a[1];const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;const n=[-uy,ux],pr=M.map(m=>m[0]*n[0]+m[1]*n[1]),mean=pr.reduce((x,y)=>x+y,0)/pr.length;
+ return pr.map(v=>{const d=v-mean;return Math.abs(d)<.5?[0,0]:(d>0?[n[0],n[1]]:[-n[0],-n[1]])})}
+function pickSide(q,w,h,placed,out){const nx=out[0],ny=out[1],d=(nx||ny)?Math.abs(nx)*w/2+Math.abs(ny)*h/2+3:0;let best=null,bc=1e9;
+ o:for(const f of[.5,.44,.56,.38,.62,.32,.68,.26,.74]){const c0=polyAt(q,f),x=c0[0]+nx*d,y=c0[1]+ny*d,R=[x-w/2,y-h/2,w,h];const c=placed.filter(p=>R[0]<p[0]+p[2]&&R[0]+R[2]>p[0]&&R[1]<p[1]+p[3]&&R[1]+R[3]>p[1]).length+(f==.5?0:.001);if(c<bc){bc=c;best={x,y,R};if(c<.5)break o}}
+ placed.push(best.R);return best}
+function clipSeg(a,b,x0,y0,x1,y1){let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];for(const[p,q]of[[-dx,a[0]-x0],[dx,x1-a[0]],[-dy,a[1]-y0],[dy,y1-a[1]]]){if(p==0){if(q<0)return null}else{const t=q/p;if(p<0){if(t>t1)return null;if(t>t0)t0=t}else{if(t<t0)return null;if(t<t1)t1=t}}}return[[a[0]+t0*dx,a[1]+t0*dy],[a[0]+t1*dx,a[1]+t1*dy]]}
+function bestSeg(q,W,H){let best=null,m=-1;for(let i=1;i<q.length;i++){const s=clipSeg(q[i-1],q[i],4,4,W-4,H-4);if(!s)continue;const d=Math.hypot(s[1][0]-s[0][0],s[1][1]-s[0][1]);if(d>m){m=d;best=s}}return best}
+function buildPrint(){const LP=[];const F=filtered(),names=new Set();F.forEach(r=>r.st.forEach(s=>names.add(s)));if(!names.size)return'<p>No routes match the filters.</p>';
+const ps=[...names].map(s=>D.stn[s]);
+let mnA=Math.min(...ps.map(p=>p[0])),mxA=Math.max(...ps.map(p=>p[0])),mnO=Math.min(...ps.map(p=>p[1])),mxO=Math.max(...ps.map(p=>p[1]));
+if(PA){mnA=PA.getSouth();mxA=PA.getNorth();mnO=PA.getWest();mxO=PA.getEast()}
+const lat0=(mnA+mxA)/2,kx=Math.cos(lat0*Math.PI/180);
+const W=1040,H=620,pad=PA?10:75,sc=Math.min((W-2*pad)/(((mxO-mnO)*kx)||1),(H-2*pad)/((mxA-mnA)||1));
+const gx=(W-(mxO-mnO)*kx*sc)/2,gy=(H-(mxA-mnA)*sc)/2;
+const P=p=>[gx+(p[1]-mnO)*kx*sc,gy+(mxA-p[0])*sc],pxkm=sc/111,grp={};
+const fl=(p,s)=>p[0]+9+s.length*7.5+4>W-4;
+F.forEach(r=>{const k=[r.st[0],r.st[r.st.length-1]].sort().join('|');(grp[k]=grp[k]||[]).push(r)});
+let svg='',lab='',vis=0;
+const GL=Object.values(grp);GL.forEach(g=>g.forEach((r,i)=>{const q=path(r).map(P),a=q[0],b=q[q.length-1],rv=r.st[0]!==[r.st[0],r.st[r.st.length-1]].sort()[0]?-1:1,dx=rv*(b[0]-a[0]),dy=rv*(b[1]-a[1]),l=Math.hypot(dx,dy)||1,o=(i-(g.length-1)/2)*7,ox=-dy/l*o,oy=dx/l*o;
+ const pp=q.map(p=>[p[0]+ox,p[1]+oy]);svg+=`<polyline points="${pp.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${cc(r.cap)}" stroke-width="${$('lw').value}" stroke-linejoin="round"/>`;
+ const sg=bestSeg(pp,W,H);if(sg)vis++;if(lbl(r)&&sg)LP.push({t:lbl(r),pp:pp,c:cc(r.cap),seg:sg,gn:g.length,gid:GL.indexOf(g)})}));
+[...names].forEach(s=>{const p=P(D.stn[s]);if(p[0]<-4||p[0]>W+4||p[1]<-4||p[1]>H+4)return;const big=D.routes.filter(r=>r.st.includes(s)).length>=5;if(!NT.has(s))svg+=`<circle cx="${p[0]}" cy="${p[1]}" r="${big?8:5}" fill="${big?'#ffd700':'#fff'}" stroke="#000" stroke-width="2"/>`;
+ if($('tSt').checked&&!NT.has(s))lab+=`<text x="${fl(p,s)?p[0]-9:p[0]+9}" y="${p[1]-7+(LDY[s]||0)}"${fl(p,s)?' text-anchor="end"':''} font-size="12" font-weight="700" stroke="#fff" stroke-width="3" paint-order="stroke">${s}</text>`});
+const placed=[];[...names].forEach(s=>{const p=P(D.stn[s]);placed.push([p[0]-9,p[1]-9,18,18]);if($('tSt').checked&&!NT.has(s))placed.push([fl(p,s)?p[0]-9-(s.length*7.5+4):p[0]+9,p[1]-19,s.length*7.5+4,16])});
+const outs={},byG={};LP.forEach((l,k)=>{if(l.gn>1)(byG[l.gid]=byG[l.gid]||[]).push(k)});Object.values(byG).forEach(ks=>{const o=sideOut(ks.map(k=>({q:LP[k].pp})));ks.forEach((k,j)=>outs[k]=o[j])});
+LP.forEach((l,k)=>{const[a,b]=l.seg,Ls=l.t.split('\n'),pf=LF.fs*.9,lh=pf*1.2,w=Math.max(...Ls.map(s=>s.length))*pf*.56+8,h=Ls.length*lh+4;let r=null;if(l.gn>1){r=pickSide(l.pp,w,h,placed,outs[k]);if(PA&&(r.x<0||r.x>W||r.y<0||r.y>H)){placed.pop();r=null}}if(!r)r=pick([a,b],w,h,placed);const cx=Math.min(W-w/2-2,Math.max(w/2+2,r.x)),cy=Math.min(H-h/2-2,Math.max(h/2+2,r.y));lab+=`<rect x="${cx-w/2}" y="${cy-h/2}" width="${w}" height="${h}" fill="#fff" stroke="${l.c}" stroke-width="1.5"/>${Ls.map((t,j)=>`<text x="${cx}" y="${cy-h/2+2+lh*(j+.5)+pf*.35}" font-size="${pf}" fill="${LF.col}" text-anchor="middle">${t}</text>`).join('')}`});
+if(PA&&!vis)return'<p>No routes fall inside the selected print area.</p>';
+const caps=[...new Set(F.map(r=>r.cap))].sort((a,b)=>a-b);
+const lg=`<g transform="translate(20,${H-30-caps.length*18})"><rect x="-8" y="-22" width="150" height="${caps.length*18+34}" fill="#fff" stroke="#333"/><text y="-6" font-weight="700" font-size="12">OFC Capacity</text>`+caps.map((c,i)=>`<line x1="0" x2="30" y1="${i*18+8}" y2="${i*18+8}" stroke="${cc(c)}" stroke-width="5"/><text x="38" y="${i*18+12}" font-size="12">${c}F</text>`).join('')+`</g>`;
+const km=pxkm*20>250?10:20,sb=`<g transform="translate(${W-60-km*pxkm},${H-25})"><line x2="${km*pxkm}" stroke="#000" stroke-width="3"/><text y="-6" font-size="11">${km} km</text></g>`;
+const na=`<g transform="translate(${W-40},45)"><circle r="20" fill="#fff" stroke="#333"/><path d="M0,-16 L7,6 L0,1 L-7,6Z" fill="#000"/><text y="18" text-anchor="middle" font-size="11" font-weight="700">N</text></g>`;
+const dt=new Date().toLocaleDateString('en-GB'),t1=$('mt').textContent;
+return`<div style="font:700 18px Arial">${t1}</div><div style="font:11px Arial;margin-bottom:4px">Routes ${F.length} | ${sum(F).toFixed(1)} RKM | Date ${dt}${PA?' | Selected print area':''} | Station positions approximate</div><svg viewBox="0 0 ${W} ${H}" width="100%" style="border:1px solid #333;background:#f4f7fb;max-height:165mm" font-family="Arial">${svg}${lab}${lg}${sb}${na}</svg><div style="font:10px Arial">BSNL Puducherry – OFC network | Source: Excel route list</div>
+<div style="page-break-before:always;font:12px Arial"><h3>${t1}</h3><h4>Overall</h4>${$('ov').innerHTML}<h4>Subdivision-wise</h4>${$('st').innerHTML}<h4>Capacity-wise</h4>${$('cs').innerHTML}<h4>Route ageing</h4>${$('ag').innerHTML}</div>`}
+let PA=null,selKind=null,selRect=null,selA=null,selT=0;
+const selBar=document.createElement('div');selBar.id='selBar';selBar.style.cssText='display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1200;background:#0b3d91;color:#fff;padding:7px 12px;border-radius:5px;font-size:13px;box-shadow:0 2px 8px #0006;white-space:nowrap';$('mapw').appendChild(selBar);
+function selDrop(){if(selRect){map.removeLayer(selRect);selRect=null}}
+function selOff(){$('fsTools').style.visibility='';selKind=null;selA=null;map.off('mousedown',selDn).off('mousemove',selMv).off('mouseup',selUp);map.dragging.enable();map.getContainer().style.cursor='';selBar.style.display='none';document.removeEventListener('keydown',selKey)}
+function selKey(e){if(e.key=='Escape'){selOff();selDrop()}}
+function selDn(e){selA=e.latlng;selDrop();selRect=L.rectangle([selA,selA],{color:'#d00',weight:2,dashArray:'6 4',fillOpacity:.06,interactive:false}).addTo(map)}
+function selMv(e){if(selA)selRect.setBounds([selA,e.latlng])}
+function selUp(e){const a=selA,k=selKind;selT=Date.now();if(!a)return;if(a.distanceTo(e.latlng)<500){selDrop();selA=null;return}const b=L.latLngBounds(a,e.latlng);selOff();selGo(k,b)}
+function selGo(kind,b){if(kind=='print'){PA=b;try{$('pv').innerHTML=buildPrint()}catch(e){console.error(e);alert('Could not build print preview: '+e.message);return}finally{PA=null}selDrop();document.body.classList.add('pp');setTimeout(()=>window.print(),300)}else expImg(b)}
+function startSel(kind){selOff();selDrop();$('fsTools').style.visibility='hidden';selKind=kind;map.dragging.disable();map.getContainer().style.cursor='crosshair';map.on('mousedown',selDn).on('mousemove',selMv).on('mouseup',selUp);
+ selBar.innerHTML='<b>Select area to '+(kind=='print'?'print':'export')+'</b> &ndash; drag a rectangle on the map &nbsp;<button id="selAll">Whole network</button> <button id="selX">Cancel</button>';selBar.style.display='block';
+ $('selAll').onclick=()=>{selOff();selGo(kind,null)};$('selX').onclick=()=>{selOff();selDrop()};document.addEventListener('keydown',selKey)}
+map.getContainer().addEventListener('click',ev=>{if(Date.now()-selT<400){ev.stopImmediatePropagation();ev.preventDefault()}},true);
+$('bPrint').onclick=()=>startSel('print');$('bImg').onclick=()=>startSel('img');$('fsPrint').onclick=()=>startSel('print');$('fsImg').onclick=()=>startSel('img');
+
+window.onafterprint=()=>document.body.classList.remove('pp');
+function expImg(b){const S=2,mw=$('mapw'),me=map.getContainer();
+ const ign=el=>{const c=el.classList;return el.id=='fsTools'||el.id=='selBar'||!!c&&['leaflet-tile-pane','leaflet-places-pane','leaflet-overlay-pane','leaflet-marker-pane','leaflet-shadow-pane','leaflet-tooltip-pane','leaflet-popup-pane','leaflet-control-zoom','leaflet-control-layers','leaflet-control-attribution'].some(k=>c.contains(k))};
+ html2canvas(mw,{useCORS:true,scale:S,ignoreElements:ign,backgroundColor:null,scrollX:-window.scrollX,scrollY:-window.scrollY,onclone:d=>{const m=d.getElementById('map');if(m)m.style.background='transparent'}}).then(c0=>{
+  const mr=mw.getBoundingClientRect(),c=document.createElement('canvas');c.width=c0.width;c.height=c0.height;const x=c.getContext('2d');x.fillStyle='#ddd';x.fillRect(0,0,c.width,c.height);
+  me.querySelectorAll('.leaflet-gl-layer canvas').forEach(cv=>{const r=cv.getBoundingClientRect();try{x.drawImage(cv,(r.left-mr.left)*S,(r.top-mr.top)*S,r.width*S,r.height*S)}catch(e){}});
+  me.querySelectorAll('img.leaflet-tile').forEach(t=>{if(!t.complete||!t.naturalWidth)return;const o=+getComputedStyle(t.parentNode).opacity;if(o===0)return;const r=t.getBoundingClientRect(),x0=Math.floor((r.left-mr.left)*S),y0=Math.floor((r.top-mr.top)*S),x1=Math.ceil((r.right-mr.left)*S),y1=Math.ceil((r.bottom-mr.top)*S);try{x.drawImage(t,x0,y0,x1-x0,y1-y0)}catch(e){}});
+  x.drawImage(c0,0,0);const mp=me.getBoundingClientRect(),fx=mp.left-mr.left,fy=mp.top-mr.top,X=ll=>{const p=map.latLngToContainerPoint(ll);return[(p.x+fx)*S,(p.y+fy)*S]};
+  /* routes, stations and labels are drawn here directly (html2canvas does not capture Leaflet's vector layer) */
+  x.lineJoin='round';RV.forEach(v=>{x.beginPath();v.pp.forEach((p,i)=>{const q=X(p);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.globalAlpha=.9;x.strokeStyle=v.c;x.lineWidth=v.w*S;x.stroke()});x.globalAlpha=1;
+  Object.keys(D.stn).forEach(s=>{if(NT.has(s))return;const q=X(D.stn[s]),big=D.routes.filter(r=>r.st.includes(s)).length>=5;x.beginPath();x.arc(q[0],q[1],(big?9:6)*S,0,6.2832);x.fillStyle=big?'#ffd700':'#fff';x.fill();x.lineWidth=2*S;x.strokeStyle='#000';x.stroke()});
+  if($('tSt').checked){x.font='700 '+11*S+'px Arial';x.textBaseline='middle';x.textAlign='left';Object.keys(D.stn).forEach(s=>{if(NT.has(s))return;const q=X(D.stn[s]),t=s+(D.notes[s]?' *':''),dy=(LDY[s]||0)*S;x.lineWidth=3*S;x.strokeStyle='#fff';x.strokeText(t,q[0]+9*S,q[1]-S+dy);x.fillStyle='#000';x.fillText(t,q[0]+9*S,q[1]-S+dy)})}
+  x.textAlign='center';x.textBaseline='middle';x.font=10*S+'px Arial';
+  LP2.forEach(l=>{const q=X(l.ll),w=l.w*S,h=l.h*S;x.fillStyle='#fff';x.fillRect(q[0]-w/2,q[1]-h/2,w,h);x.lineWidth=2*S;x.strokeStyle=l.c;x.strokeRect(q[0]-w/2+S,q[1]-h/2+S,w-2*S,h-2*S);x.fillStyle=l.col;x.font=l.fs*S+'px Arial';l.Ls.forEach((t,j)=>x.fillText(t,q[0],q[1]-h/2+(2+l.lh*(j+.5))*S))});
+  let o=c;if(b){const sw=X(b.getSouthWest()),ne=X(b.getNorthEast()),x0=Math.max(0,Math.round(Math.min(sw[0],ne[0]))),y0=Math.max(0,Math.round(Math.min(sw[1],ne[1]))),w=Math.min(c.width-x0,Math.round(Math.abs(ne[0]-sw[0]))),h=Math.min(c.height-y0,Math.round(Math.abs(ne[1]-sw[1])));if(w>10&&h>10){o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(c,x0,y0,w,h,0,0,w,h)}}
+  const a=document.createElement('a');a.href=o.toDataURL('image/png');a.download='OFC_map.png';a.click()}).catch(e=>alert('Image export failed: '+e.message)).finally(()=>selDrop())}
+$('bColR').onclick=()=>{UC={};try{localStorage.removeItem('ofc_col')}catch(e){}colUI();render()};
+$('bReset').onclick=()=>{document.querySelectorAll('#left input[type=checkbox]').forEach(x=>x.checked=x.id=='tSt'||x.name=='sub'||x.name=='cap');$('fOwn').value='';$('fAge').value='';render()};
+checks('fSub',SUBS,'sub');caps();render();
+</script></body></html>
